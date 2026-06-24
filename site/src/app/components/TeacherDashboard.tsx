@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { ArrowLeft, Plus, Upload, Users, BarChart3, BookOpen, TrendingUp, Award, Settings } from 'lucide-react';
+import { LoadingSpinner } from './shared';
 import { GroupManagementDialog } from './GroupManagementDialog';
 import { Button } from './ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
@@ -170,14 +171,7 @@ export function TeacherDashboard({ studentProgress: initialProgress, onBack }: T
 
   // Conditional rendering based on state
   if (loading) {
-    return (
-      <div className="min-h-[calc(100vh-73px)] bg-gray-50 flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
-          <p className="text-gray-600">Загрузка данных...</p>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner message="Загрузка данных..." />;
   }
 
   return (

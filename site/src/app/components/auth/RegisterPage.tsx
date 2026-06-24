@@ -5,10 +5,10 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { Alert, AlertDescription } from '../ui/alert';
+import { ErrorAlert } from '../shared';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Switch } from '../ui/switch';
-import { UserPlus, AlertCircle } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 
 interface RegisterPageProps {
   onSwitchToLogin: () => void;
@@ -120,12 +120,7 @@ export function RegisterPage({ onSwitchToLogin, onBack }: RegisterPageProps) {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+            <ErrorAlert message={error} />
 
             <div className="flex items-center justify-between space-x-2 p-3 bg-gray-50 rounded-lg">
               <Label htmlFor="teacher-mode" className="cursor-pointer">
