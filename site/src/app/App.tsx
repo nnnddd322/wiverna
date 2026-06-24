@@ -214,6 +214,7 @@ function TestsPageWrapper({ onSelectTest }: { onSelectTest: (lectureId: string) 
   const { user, profile } = useAuth();
   const [tests, setTests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadTests();
@@ -223,6 +224,7 @@ function TestsPageWrapper({ onSelectTest }: { onSelectTest: (lectureId: string) 
     if (!user || !profile) return;
     
     setLoading(true);
+    setError(null);
     try {
       const { supabase } = await import('../lib/supabase');
       
@@ -263,8 +265,9 @@ function TestsPageWrapper({ onSelectTest }: { onSelectTest: (lectureId: string) 
       );
 
       setTests(testsData.filter(t => t.questions.length > 0));
-    } catch (error) {
-      console.error('Error loading tests:', error);
+    } catch (err) {
+      console.error('Error loading tests:', err);
+      setError('Не удалось загрузить тесты');
       setTests([]);
     } finally {
       setLoading(false);
@@ -292,7 +295,14 @@ function TestsPageWrapper({ onSelectTest }: { onSelectTest: (lectureId: string) 
           <p className="text-gray-600 mt-3 text-lg">Проверьте свои знания</p>
         </div>
 
-        {tests.length === 0 ? (
+        {error && (
+          <div className="text-center py-12 bg-red-50 rounded-xl max-w-2xl mx-auto mb-6">
+            <p className="text-red-600 mb-4">{error}</p>
+            <button onClick={loadTests} className="text-indigo-600 hover:underline">Попробовать снова</button>
+          </div>
+        )}
+
+        {!error && tests.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-gray-600">У вас пока нет доступных тестов</p>
           </div>

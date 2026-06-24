@@ -43,9 +43,14 @@ export function TestPage({ test, lectureId, onBack }: TestPageProps) {
   const questions = Array.isArray(test.questions) ? test.questions : [];
 
   const handleSaveTest = async (updatedQuestions: Question[]) => {
-    const { testService } = await import('../../services/testService');
-    await testService.updateTest(test.id, updatedQuestions);
-    window.location.reload();
+    try {
+      const { testService } = await import('../../services/testService');
+      await testService.updateTest(test.id, updatedQuestions);
+      window.location.reload();
+    } catch (err) {
+      console.error('Error saving test:', err);
+      setSaveError('Не удалось сохранить тест. Попробуйте еще раз.');
+    }
   };
 
   if (editMode && isTeacher) {

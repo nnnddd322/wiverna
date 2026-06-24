@@ -41,6 +41,7 @@ export function ManageAccessDialog({ open, onOpenChange, disciplineId, disciplin
       setGroups(data);
     } catch (err: any) {
       console.error('Error loading groups:', err);
+      setError(err.message || 'Не удалось загрузить список групп');
     }
   };
 
@@ -50,6 +51,7 @@ export function ManageAccessDialog({ open, onOpenChange, disciplineId, disciplin
       setAccessList(data);
     } catch (err: any) {
       console.error('Error loading access list:', err);
+      setError(err.message || 'Не удалось загрузить список доступов');
     }
   };
 

@@ -29,6 +29,7 @@ export function TeacherDashboard({ studentProgress: initialProgress, onBack }: T
   const [isAddLectureOpen, setIsAddLectureOpen] = useState(false);
   const [isAddTestOpen, setIsAddTestOpen] = useState(false);
   const [isGroupManagementOpen, setIsGroupManagementOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (user && profile?.role === 'teacher') {
@@ -46,22 +47,24 @@ export function TeacherDashboard({ studentProgress: initialProgress, onBack }: T
 
   const loadDisciplines = async () => {
     setLoading(true);
+    setError(null);
     try {
       const { supabase } = await import('../../lib/supabase');
-      const { data, error } = await supabase
+      const { data, error: fetchError } = await supabase
         .from('disciplines')
         .select('*')
         .eq('teacher_id', user?.id);
 
-      if (error) throw error;
+      if (fetchError) throw fetchError;
       setDisciplines(data || []);
       
       // Auto-select first discipline if available
       if (data && data.length > 0 && !selectedDisciplineId) {
         setSelectedDisciplineId(data[0].id);
       }
-    } catch (error) {
-      console.error('Error loading disciplines:', error);
+    } catch (err) {
+      console.error('Error loading disciplines:', err);
+      setError('Не удалось загрузить дисциплины');
       setDisciplines([]);
     } finally {
       setLoading(false);
@@ -72,6 +75,7 @@ export function TeacherDashboard({ studentProgress: initialProgress, onBack }: T
     if (!selectedDisciplineId) return;
     
     setLoading(true);
+    setError(null);
     try {
       const { supabase } = await import('../../lib/supabase');
       
@@ -150,8 +154,9 @@ export function TeacherDashboard({ studentProgress: initialProgress, onBack }: T
 
       const progressData = await Promise.all(progressPromises);
       setStudentProgress(progressData);
-    } catch (error) {
-      console.error('Error loading progress:', error);
+    } catch (err) {
+      console.error('Error loading progress:', err);
+      setError('Не удалось загрузить прогресс студентов');
       setStudentProgress([]);
     } finally {
       setLoading(false);
@@ -169,6 +174,21 @@ export function TeacherDashboard({ studentProgress: initialProgress, onBack }: T
     : 0;
 
   // Conditional rendering based on state
+  if (error && !loading) {
+    return (
+      <div className="min-h-[calc(100vh-73px)] bg-gray-50">
+        <div className="container mx-auto px-4 py-8">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+            <p className="text-red-800 mb-4">{error}</p>
+            <Button variant="outline" onClick={() => { loadDisciplines(); }}>
+              Попробовать снова
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="min-h-[calc(100vh-73px)] bg-gray-50 flex items-center justify-center">
