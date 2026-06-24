@@ -51,12 +51,7 @@ export function RegisterPage({ onSwitchToLogin, onBack }: RegisterPageProps) {
         return;
       }
       
-      console.log('Loaded groups:', data);
       setGroups(data || []);
-      
-      if (!data || data.length === 0) {
-        console.warn('No groups found in database');
-      }
     } catch (error) {
       console.error('Error loading groups:', error);
       setError('Ошибка загрузки групп');

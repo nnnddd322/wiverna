@@ -7,11 +7,12 @@ const app = new Hono();
 // Enable logger
 app.use('*', logger(console.log));
 
-// Enable CORS for all routes and methods
+// Enable CORS — restrict to specific origin via env var
+const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") || "";
 app.use(
   "/*",
   cors({
-    origin: "*",
+    origin: ALLOWED_ORIGIN,
     allowHeaders: ["Content-Type", "Authorization"],
     allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     exposeHeaders: ["Content-Length"],
