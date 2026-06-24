@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Code2, Presentation, ArrowRight, Plus, Settings, Trash2, Edit } from 'lucide-react';
+import { Code2, Presentation, ArrowRight, Plus, Settings, Trash2, Edit, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
@@ -22,6 +22,7 @@ export function DisciplinesPage({ onSelectDiscipline }: DisciplinesPageProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<string | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState<Discipline | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadDisciplines();
@@ -33,11 +34,13 @@ export function DisciplinesPage({ onSelectDiscipline }: DisciplinesPageProps) {
     }
     
     setLoading(true);
+    setError(null);
     try {
       const data = await disciplineService.getMyDisciplines(user.id, profile.role);
       setDisciplines(data || []);
-    } catch (error) {
-      console.error('Error loading disciplines:', error);
+    } catch (err) {
+      console.error('Error loading disciplines:', err);
+      setError('Не удалось загрузить дисциплины. Попробуйте обновить страницу.');
       setDisciplines([]);
     } finally {
       setLoading(false);
@@ -93,6 +96,18 @@ export function DisciplinesPage({ onSelectDiscipline }: DisciplinesPageProps) {
           </h1>
           <p className="text-gray-600 mt-3 text-lg">Выберите категорию для изучения</p>
         </div>
+
+        {error && (
+          <div className="max-w-5xl mx-auto mb-6">
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+              <p className="text-red-800">{error}</p>
+              <Button variant="outline" size="sm" onClick={loadDisciplines} className="ml-auto">
+                Повторить
+              </Button>
+            </div>
+          </div>
+        )}
 
         {isTeacher && (
           <div className="flex justify-end mb-8 max-w-5xl mx-auto">

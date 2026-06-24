@@ -179,15 +179,25 @@ export const presentationService = {
 
   async deleteOldSlides(lectureId: string) {
     // Delete old slides before new conversion
-    const { data: files } = await supabase.storage
+    const { data: files, error: listError } = await supabase.storage
       .from('presentations')
       .list(`${lectureId}/slides`);
 
+    if (listError) {
+      console.error('Error listing old slides:', listError);
+      throw listError;
+    }
+
     if (files && files.length > 0) {
       const filesToRemove = files.map(file => `${lectureId}/slides/${file.name}`);
-      await supabase.storage
+      const { error: removeError } = await supabase.storage
         .from('presentations')
         .remove(filesToRemove);
+
+      if (removeError) {
+        console.error('Error removing old slides:', removeError);
+        throw removeError;
+      }
     }
   },
 

@@ -69,6 +69,7 @@ export function LectureListPage({
       await loadLectures();
     } catch (err) {
       console.error('Error creating presentation:', err);
+      setError('Не удалось создать презентацию');
     }
   };
 

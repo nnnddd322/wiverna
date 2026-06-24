@@ -42,6 +42,7 @@ export function LectureReader({ title, content, lectureId, onBack }: LectureRead
       }
     } catch (err) {
       console.error('Error loading progress:', err);
+      setError('Не удалось загрузить прогресс');
     } finally {
       setLoadingProgress(false);
     }
