@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { supabaseQuery } from '../lib/supabaseQuery';
 
 export interface Discipline {
   id: string;
@@ -19,30 +20,23 @@ export interface CreateDisciplineData {
 export const disciplineService = {
   async getMyDisciplines(userId: string, role: 'student' | 'teacher' | 'admin') {
     if (role === 'teacher' || role === 'admin') {
-      const { data, error } = await supabase
-        .from('disciplines')
-        .select('*')
-        .eq('teacher_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      return data || [];
+      return (await supabaseQuery(
+        supabase.from('disciplines')
+          .select('*')
+          .eq('teacher_id', userId)
+          .order('created_at', { ascending: false })
+      )) || [];
     } else {
-      const { data: accessData, error: accessError } = await supabase
-        .from('discipline_access')
-        .select(`
-          discipline_id,
-          disciplines (*)
-        `)
-        .eq('student_id', userId);
-
-      if (accessError) throw accessError;
+      const accessData = await supabaseQuery(
+        supabase.from('discipline_access')
+          .select(`discipline_id, disciplines (*)`)
+          .eq('student_id', userId)
+      );
 
       const disciplines = accessData
         ?.map((access: any) => access.disciplines)
         .filter(Boolean) || [];
 
-      // Remove duplicates
       const uniqueDisciplines = disciplines.filter((d: any, index: number, self: any[]) => 
         index === self.findIndex((t: any) => t.id === d.id)
       );
@@ -52,69 +46,53 @@ export const disciplineService = {
   },
 
   async createDiscipline(data: CreateDisciplineData, teacherId: string) {
-    const { data: discipline, error } = await supabase
-      .from('disciplines')
-      .insert({
-        title: data.title,
-        description: data.description,
-        icon: data.icon || null,
-        teacher_id: teacherId,
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-    return discipline;
+    return supabaseQuery(
+      supabase.from('disciplines')
+        .insert({
+          title: data.title,
+          description: data.description,
+          icon: data.icon || null,
+          teacher_id: teacherId,
+        })
+        .select()
+        .single()
+    );
   },
 
   async updateDiscipline(id: string, data: Partial<CreateDisciplineData>) {
-    const { data: discipline, error } = await supabase
-      .from('disciplines')
-      .update({
-        ...data,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', id)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return discipline;
+    return supabaseQuery(
+      supabase.from('disciplines')
+        .update({ ...data, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select()
+        .single()
+    );
   },
 
   async deleteDiscipline(id: string) {
-    const { error } = await supabase
-      .from('disciplines')
-      .delete()
-      .eq('id', id);
-
+    const { error } = await supabase.from('disciplines').delete().eq('id', id);
     if (error) throw error;
   },
 
   async grantAccessToGroup(disciplineId: string, groupId: string) {
-    // Get all students in the group
-    const { data: students, error: studentsError } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('group_id', groupId)
-      .eq('role', 'student');
-
-    if (studentsError) throw studentsError;
+    const students = await supabaseQuery(
+      supabase.from('profiles')
+        .select('id')
+        .eq('group_id', groupId)
+        .eq('role', 'student')
+    );
 
     if (!students || students.length === 0) {
       throw new Error('В группе нет студентов');
     }
 
-    // Get existing access records
-    const { data: existingAccess, error: existingError } = await supabase
-      .from('discipline_access')
-      .select('student_id')
-      .eq('discipline_id', disciplineId)
-      .in('student_id', students.map(s => s.id));
+    const existingAccess = await supabaseQuery(
+      supabase.from('discipline_access')
+        .select('student_id')
+        .eq('discipline_id', disciplineId)
+        .in('student_id', students.map(s => s.id))
+    );
 
-    if (existingError) throw existingError;
-
-    // Filter out students who already have access
     const existingStudentIds = new Set(existingAccess?.map(a => a.student_id) || []);
     const newStudents = students.filter(s => !existingStudentIds.has(s.id));
 
@@ -122,27 +100,20 @@ export const disciplineService = {
       throw new Error('Все студенты группы уже имеют доступ');
     }
 
-    // Create access records only for new students
     const accessRecords = newStudents.map(student => ({
       discipline_id: disciplineId,
       student_id: student.id,
     }));
 
-    const { error } = await supabase
-      .from('discipline_access')
-      .insert(accessRecords);
-
+    const { error } = await supabase.from('discipline_access').insert(accessRecords);
     if (error) throw error;
   },
 
   async grantAccessToStudent(disciplineId: string, studentId: string) {
-    const { error } = await supabase
-      .from('discipline_access')
-      .insert({
-        discipline_id: disciplineId,
-        student_id: studentId,
-      });
-
+    const { error } = await supabase.from('discipline_access').insert({
+      discipline_id: disciplineId,
+      student_id: studentId,
+    });
     if (error) throw error;
   },
 
@@ -164,18 +135,16 @@ export const disciplineService = {
   },
 
   async getAccessList(disciplineId: string) {
-    const { data, error } = await supabase
-      .from('discipline_access')
-      .select(`
-        id,
-        student_id,
-        group_id,
-        profiles:student_id (first_name, last_name, email),
-        groups:group_id (name)
-      `)
-      .eq('discipline_id', disciplineId);
-
-    if (error) throw error;
-    return data;
+    return supabaseQuery(
+      supabase.from('discipline_access')
+        .select(`
+          id,
+          student_id,
+          group_id,
+          profiles:student_id (first_name, last_name, email),
+          groups:group_id (name)
+        `)
+        .eq('discipline_id', disciplineId)
+    );
   },
 };

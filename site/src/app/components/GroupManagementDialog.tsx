@@ -3,8 +3,8 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
-import { Alert, AlertDescription } from './ui/alert';
-import { AlertCircle, Loader2, Plus, Edit, Trash2, Users } from 'lucide-react';
+import { ErrorAlert } from './shared';
+import { Loader2, Plus, Edit, Trash2, Users } from 'lucide-react';
 import { groupService, Group } from '../../services/groupService';
 
 interface GroupManagementDialogProps {
@@ -122,12 +122,7 @@ export function GroupManagementDialog({ open, onOpenChange }: GroupManagementDia
           </DialogDescription>
         </DialogHeader>
 
-        {error && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+        <ErrorAlert message={error} />
 
         {/* Create New Group */}
         <div className="space-y-2">

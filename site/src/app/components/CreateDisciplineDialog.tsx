@@ -4,8 +4,8 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
-import { Alert, AlertDescription } from './ui/alert';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { ErrorAlert } from './shared';
+import { Loader2 } from 'lucide-react';
 import { disciplineService } from '../../services/disciplineService';
 
 interface CreateDisciplineDialogProps {
@@ -60,12 +60,7 @@ export function CreateDisciplineDialog({ open, onOpenChange, teacherId, onSucces
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
+          <ErrorAlert message={error} />
 
           <div className="space-y-2">
             <Label htmlFor="title">Название дисциплины</Label>

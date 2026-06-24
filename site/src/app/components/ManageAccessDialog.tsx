@@ -3,10 +3,10 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
-import { Alert, AlertDescription } from './ui/alert';
+import { ErrorAlert } from './shared';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { AlertCircle, Loader2, Search, Trash2, Users, User } from 'lucide-react';
+import { Loader2, Search, Trash2, Users, User } from 'lucide-react';
 import { disciplineService } from '../../services/disciplineService';
 import { groupService, Group } from '../../services/groupService';
 import { studentService, Student } from '../../services/studentService';
@@ -124,12 +124,7 @@ export function ManageAccessDialog({ open, onOpenChange, disciplineId, disciplin
           </DialogDescription>
         </DialogHeader>
 
-        {error && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+        <ErrorAlert message={error} />
 
         <Tabs defaultValue="group" className="w-full">
           <TabsList className="grid w-full grid-cols-2">

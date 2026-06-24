@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { disciplineService, Discipline } from '../../services/disciplineService';
 import { CreateDisciplineDialog } from './CreateDisciplineDialog';
 import { ManageAccessDialog } from './ManageAccessDialog';
-import { Loader2 } from 'lucide-react';
+import { ConfirmDialog, EditDialog, LoadingSpinner } from './shared';
 
 interface DisciplinesPageProps {
   onSelectDiscipline: (disciplineId: string) => void;
@@ -21,7 +21,6 @@ export function DisciplinesPage({ onSelectDiscipline }: DisciplinesPageProps) {
   const [selectedDisciplineForAccess, setSelectedDisciplineForAccess] = useState<{ id: string; title: string } | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<string | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState<Discipline | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     loadDisciplines();
@@ -49,7 +48,6 @@ export function DisciplinesPage({ onSelectDiscipline }: DisciplinesPageProps) {
   };
 
   const handleDelete = async (disciplineId: string) => {
-    setDeleting(true);
     try {
       await disciplineService.deleteDiscipline(disciplineId);
       await loadDisciplines();
@@ -57,8 +55,6 @@ export function DisciplinesPage({ onSelectDiscipline }: DisciplinesPageProps) {
     } catch (error) {
       console.error('Error deleting discipline:', error);
       alert('Не удалось удалить дисциплину');
-    } finally {
-      setDeleting(false);
     }
   };
 
@@ -74,14 +70,7 @@ export function DisciplinesPage({ onSelectDiscipline }: DisciplinesPageProps) {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-[calc(100vh-73px)] bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <Loader2 className="w-12 h-12 animate-spin mx-auto text-indigo-600" />
-          <p className="text-gray-600">Загрузка дисциплин...</p>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner message="Загрузка дисциплин..." />;
   }
 
   return (
@@ -224,80 +213,25 @@ export function DisciplinesPage({ onSelectDiscipline }: DisciplinesPageProps) {
         </>
       )}
 
-      {editDialogOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
-            <h3 className="text-lg font-bold mb-4">Редактирование дисциплины</h3>
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              const formData = new FormData(e.currentTarget);
-              handleEdit(editDialogOpen, {
-                title: formData.get('title') as string,
-                description: formData.get('description') as string,
-              });
-            }}>
-              <div className="mb-4">
-                <label className="block text-sm font-medium mb-2">Название</label>
-                <input
-                  name="title"
-                  type="text"
-                  defaultValue={editDialogOpen.title}
-                  className="w-full border rounded px-3 py-2"
-                  required
-                />
-              </div>
-              <div className="mb-4">
-                <label className="block text-sm font-medium mb-2">Описание</label>
-                <textarea
-                  name="description"
-                  defaultValue={editDialogOpen.description}
-                  className="w-full border rounded px-3 py-2 h-32"
-                  required
-                />
-              </div>
-              <div className="flex gap-2 justify-end">
-                <Button type="button" variant="outline" onClick={() => setEditDialogOpen(null)}>
-                  Отмена
-                </Button>
-                <Button type="submit">
-                  Сохранить
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <EditDialog
+        open={!!editDialogOpen}
+        onOpenChange={(open) => !open && setEditDialogOpen(null)}
+        title="Редактирование дисциплины"
+        fields={editDialogOpen ? [
+          { name: 'title', label: 'Название', type: 'text', defaultValue: editDialogOpen.title, required: true },
+          { name: 'description', label: 'Описание', type: 'textarea', defaultValue: editDialogOpen.description, required: true },
+        ] : []}
+        onSubmit={(values) => editDialogOpen && handleEdit(editDialogOpen, { title: values.title, description: values.description })}
+      />
 
-      {deleteDialogOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md">
-            <h3 className="text-lg font-bold mb-2">Подтверждение удаления</h3>
-            <p className="text-gray-600 mb-4">
-              Вы уверены, что хотите удалить эту дисциплину? Это действие нельзя отменить.
-              Все лекции и материалы будут удалены.
-            </p>
-            <div className="flex gap-2 justify-end">
-              <Button variant="outline" onClick={() => setDeleteDialogOpen(null)} disabled={deleting}>
-                Отмена
-              </Button>
-              <Button 
-                variant="destructive" 
-                onClick={() => handleDelete(deleteDialogOpen)}
-                disabled={deleting}
-              >
-                {deleting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Удаление...
-                  </>
-                ) : (
-                  'Удалить'
-                )}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!deleteDialogOpen}
+        onOpenChange={(open) => !open && setDeleteDialogOpen(null)}
+        title="Подтверждение удаления"
+        description="Вы уверены, что хотите удалить эту дисциплину? Это действие нельзя отменить. Все лекции и материалы будут удалены."
+        confirmLabel="Удалить"
+        onConfirm={() => handleDelete(deleteDialogOpen!)}
+      />
     </div>
   );
 }

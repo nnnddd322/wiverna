@@ -1,8 +1,8 @@
 import { supabase } from '../lib/supabase';
+import { supabaseQuery } from '../lib/supabaseQuery';
 import { Database } from '../lib/database.types';
 
 type Lecture = Database['public']['Tables']['lectures']['Row'];
-type LectureInsert = Database['public']['Tables']['lectures']['Insert'];
 type LectureUpdate = Database['public']['Tables']['lectures']['Update'];
 
 export const lectureService = {
@@ -17,29 +17,13 @@ export const lectureService = {
       query = query.eq('status', 'published');
     }
 
-    const { data, error } = await query;
-
-    if (error) {
-      console.error('Error loading lectures:', error);
-      throw error;
-    }
-
-    return (data || []) as Lecture[];
+    return ((await supabaseQuery(query)) || []) as Lecture[];
   },
 
   async getLectureById(id: string) {
-    const { data, error } = await supabase
-      .from('lectures')
-      .select('*')
-      .eq('id', id)
-      .single();
-
-    if (error) {
-      console.error('Error loading lecture:', error);
-      throw error;
-    }
-
-    return data as Lecture;
+    return supabaseQuery(
+      supabase.from('lectures').select('*').eq('id', id).single()
+    ) as Promise<Lecture>;
   },
 
   async createLecture(lecture: {
@@ -50,41 +34,25 @@ export const lectureService = {
     status?: 'draft' | 'published';
     order_index?: number;
   }) {
-    const { data, error } = await supabase
-      .from('lectures')
-      .insert({
-        discipline_id: lecture.discipline_id,
-        title: lecture.title,
-        type: lecture.type,
-        content: lecture.content || null,
-        status: lecture.status || 'published',
-        order_index: lecture.order_index ?? 0,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error creating lecture:', error);
-      throw error;
-    }
-
-    return data as Lecture;
+    return supabaseQuery(
+      supabase.from('lectures')
+        .insert({
+          discipline_id: lecture.discipline_id,
+          title: lecture.title,
+          type: lecture.type,
+          content: lecture.content || null,
+          status: lecture.status || 'published',
+          order_index: lecture.order_index ?? 0,
+        })
+        .select()
+        .single()
+    ) as Promise<Lecture>;
   },
 
   async updateLecture(id: string, updates: LectureUpdate) {
-    const { data, error } = await supabase
-      .from('lectures')
-      .update(updates)
-      .eq('id', id)
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error updating lecture:', error);
-      throw error;
-    }
-
-    return data as Lecture;
+    return supabaseQuery(
+      supabase.from('lectures').update(updates).eq('id', id).select().single()
+    ) as Promise<Lecture>;
   },
 
   async publishLecture(id: string) {
@@ -96,15 +64,8 @@ export const lectureService = {
   },
 
   async deleteLecture(id: string) {
-    const { error } = await supabase
-      .from('lectures')
-      .delete()
-      .eq('id', id);
-
-    if (error) {
-      console.error('Error deleting lecture:', error);
-      throw error;
-    }
+    const { error } = await supabase.from('lectures').delete().eq('id', id);
+    if (error) throw error;
   },
 
   async reorderLectures(lectureIds: string[]) {
@@ -125,11 +86,7 @@ export const lectureService = {
       .eq('discipline_id', disciplineId)
       .eq('status', 'published');
 
-    if (error) {
-      console.error('Error counting lectures:', error);
-      throw error;
-    }
-
+    if (error) throw error;
     return count || 0;
   },
 };

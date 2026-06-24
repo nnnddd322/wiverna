@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, FileText, Presentation, Clock, ArrowRight, Plus, Upload, FileEdit, ClipboardList, Trash2, Edit, Loader2 } from 'lucide-react';
+import { ArrowLeft, FileText, Presentation, Clock, ArrowRight, Plus, Upload, FileEdit, ClipboardList, Trash2, Edit } from 'lucide-react';
 import { Button } from './ui/button';
+import { ConfirmDialog, EditDialog, EmptyState } from './shared';
 import { Card, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
@@ -33,7 +34,6 @@ export function LectureListPage({
   const [error, setError] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<string | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState<Lecture | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     loadLectures();
@@ -73,7 +73,6 @@ export function LectureListPage({
   };
 
   const handleDelete = async (lectureId: string) => {
-    setDeleting(true);
     try {
       await lectureService.deleteLecture(lectureId);
       await loadLectures();
@@ -81,8 +80,6 @@ export function LectureListPage({
     } catch (error) {
       console.error('Error deleting lecture:', error);
       alert('Не удалось удалить лекцию');
-    } finally {
-      setDeleting(false);
     }
   };
 
@@ -290,19 +287,11 @@ export function LectureListPage({
             {presentations.length > 0 ? (
               presentations.map((lecture, index) => renderLectureCard(lecture, index))
             ) : (
-              <div className="text-center py-12 bg-white rounded-xl shadow-sm">
-                <Presentation className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-                <p className="text-gray-500">Презентации пока не добавлены</p>
-                {isTeacher && (
-                  <Button 
-                    variant="outline" 
-                    className="mt-4"
-                    onClick={handleCreatePresentation}
-                  >
-                    Добавить первую презентацию
-                  </Button>
-                )}
-              </div>
+              <EmptyState
+                icon={Presentation}
+                message="Презентации пока не добавлены"
+                actions={isTeacher ? [{ label: 'Добавить первую презентацию', onClick: handleCreatePresentation }] : []}
+              />
             )}
           </TabsContent>
 
@@ -310,19 +299,11 @@ export function LectureListPage({
             {textLectures.length > 0 ? (
               textLectures.map((lecture, index) => renderLectureCard(lecture, index))
             ) : (
-              <div className="text-center py-12 bg-white rounded-xl shadow-sm">
-                <FileText className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-                <p className="text-gray-500">Лекции пока не добавлены</p>
-                {isTeacher && (
-                  <Button 
-                    variant="outline" 
-                    className="mt-4"
-                    onClick={onCreateLecture}
-                  >
-                    Добавить первую лекцию
-                  </Button>
-                )}
-              </div>
+              <EmptyState
+                icon={FileText}
+                message="Лекции пока не добавлены"
+                actions={isTeacher ? [{ label: 'Добавить первую лекцию', onClick: onCreateLecture }] : []}
+              />
             )}
           </TabsContent>
 
@@ -330,86 +311,35 @@ export function LectureListPage({
             {tests.length > 0 ? (
               tests.map((lecture, index) => renderLectureCard(lecture, index))
             ) : (
-              <div className="text-center py-12 bg-white rounded-xl shadow-sm">
-                <ClipboardList className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-                <p className="text-gray-500">Тесты пока не добавлены</p>
-                {isTeacher && (
-                  <Button 
-                    variant="outline" 
-                    className="mt-4"
-                    onClick={onCreateTest}
-                  >
-                    Добавить первый тест
-                  </Button>
-                )}
-              </div>
+              <EmptyState
+                icon={ClipboardList}
+                message="Тесты пока не добавлены"
+                actions={isTeacher ? [{ label: 'Добавить первый тест', onClick: onCreateTest }] : []}
+              />
             )}
           </TabsContent>
         </Tabs>
         )}
       </div>
 
-      {editDialogOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
-            <h3 className="text-lg font-bold mb-4">Редактирование лекции</h3>
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              const formData = new FormData(e.currentTarget);
-              handleEdit(editDialogOpen, formData.get('title') as string);
-            }}>
-              <div className="mb-4">
-                <label className="block text-sm font-medium mb-2">Название</label>
-                <input
-                  name="title"
-                  type="text"
-                  defaultValue={editDialogOpen.title}
-                  className="w-full border rounded px-3 py-2"
-                  required
-                />
-              </div>
-              <div className="flex gap-2 justify-end">
-                <Button type="button" variant="outline" onClick={() => setEditDialogOpen(null)}>
-                  Отмена
-                </Button>
-                <Button type="submit">
-                  Сохранить
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <EditDialog
+        open={!!editDialogOpen}
+        onOpenChange={(open) => !open && setEditDialogOpen(null)}
+        title="Редактирование лекции"
+        fields={editDialogOpen ? [
+          { name: 'title', label: 'Название', type: 'text', defaultValue: editDialogOpen.title, required: true },
+        ] : []}
+        onSubmit={(values) => editDialogOpen && handleEdit(editDialogOpen, values.title)}
+      />
 
-      {deleteDialogOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md">
-            <h3 className="text-lg font-bold mb-2">Подтверждение удаления</h3>
-            <p className="text-gray-600 mb-4">
-              Вы уверены, что хотите удалить эту лекцию? Это действие нельзя отменить.
-            </p>
-            <div className="flex gap-2 justify-end">
-              <Button variant="outline" onClick={() => setDeleteDialogOpen(null)} disabled={deleting}>
-                Отмена
-              </Button>
-              <Button 
-                variant="destructive" 
-                onClick={() => handleDelete(deleteDialogOpen)}
-                disabled={deleting}
-              >
-                {deleting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Удаление...
-                  </>
-                ) : (
-                  'Удалить'
-                )}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!deleteDialogOpen}
+        onOpenChange={(open) => !open && setDeleteDialogOpen(null)}
+        title="Подтверждение удаления"
+        description="Вы уверены, что хотите удалить эту лекцию? Это действие нельзя отменить."
+        confirmLabel="Удалить"
+        onConfirm={() => handleDelete(deleteDialogOpen!)}
+      />
     </div>
   );
 }

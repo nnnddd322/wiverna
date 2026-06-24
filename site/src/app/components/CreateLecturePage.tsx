@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ImagePlus, X, Save, CheckCircle } from 'lucide-react';
+import { ImagePlus, X, Save, CheckCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -7,6 +7,7 @@ import { Textarea } from './ui/textarea';
 import { Card } from './ui/card';
 import { lectureService } from '../../services/lectureService';
 import { Alert, AlertDescription } from './ui/alert';
+import { EditorPageHeader, SuccessAlert } from './shared';
 
 interface CreateLecturePageProps {
   disciplineId: string;
@@ -76,60 +77,39 @@ export function CreateLecturePage({ disciplineId, disciplineTitle, lectureId, on
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      {/* Header */}
-      <div className="bg-white border-b shadow-sm sticky top-0 z-10">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button 
-                variant="ghost" 
-                onClick={onBack}
-                className="gap-2"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Назад
-              </Button>
-              <div>
-                <h2 className="font-semibold text-gray-900">Создание текстовой лекции</h2>
-                <p className="text-sm text-gray-500">{disciplineTitle}</p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Button 
-                onClick={() => handleSubmit(false)}
-                disabled={!title.trim() || !content.trim() || saving}
-                variant="outline"
-                className="gap-2"
-                size="lg"
-              >
-                <Save className="w-4 h-4" />
-                {saving ? 'Сохранение...' : 'Сохранить черновик'}
-              </Button>
-              <Button 
-                onClick={() => handleSubmit(true)}
-                disabled={!title.trim() || !content.trim() || saving}
-                className="gap-2"
-                size="lg"
-              >
-                <CheckCircle className="w-4 h-4" />
-                {saving ? 'Публикация...' : 'Опубликовать'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <EditorPageHeader
+        title="Создание текстовой лекции"
+        subtitle={disciplineTitle}
+        onBack={onBack}
+        actions={
+          <>
+            <Button 
+              onClick={() => handleSubmit(false)}
+              disabled={!title.trim() || !content.trim() || saving}
+              variant="outline"
+              className="gap-2"
+              size="lg"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? 'Сохранение...' : 'Сохранить черновик'}
+            </Button>
+            <Button 
+              onClick={() => handleSubmit(true)}
+              disabled={!title.trim() || !content.trim() || saving}
+              className="gap-2"
+              size="lg"
+            >
+              <CheckCircle className="w-4 h-4" />
+              {saving ? 'Публикация...' : 'Опубликовать'}
+            </Button>
+          </>
+        }
+      />
 
       {/* Content */}
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-5xl mx-auto">
-          {success && (
-            <Alert className="mb-6 bg-green-50 border-green-200">
-              <CheckCircle className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-800">
-                Лекция успешно сохранена! Перенаправление...
-              </AlertDescription>
-            </Alert>
-          )}
+          {success && <SuccessAlert message="Лекция успешно сохранена! Перенаправление..." />}
 
           {error && (
             <Alert className="mb-6 bg-red-50 border-red-200">
