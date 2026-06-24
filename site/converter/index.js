@@ -17,8 +17,29 @@ const app = express();
 const PORT = process.env.PORT || 8787;
 
 // Middleware
-app.use(cors());
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').filter(Boolean);
+app.use(cors({
+  origin: ALLOWED_ORIGINS.length > 0 ? ALLOWED_ORIGINS : false,
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
 app.use(express.json());
+
+// Auth middleware — require Bearer token matching CONVERTER_SECRET
+function requireAuth(req, res, next) {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+  const secret = process.env.CONVERTER_SECRET;
+  if (!secret || token !== secret) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  next();
+}
+
+// Validate lectureId to prevent path traversal
+function validateLectureId(id) {
+  return typeof id === 'string' && /^[a-zA-Z0-9_-]+$/.test(id);
+}
 
 // Supabase client
 const supabase = createClient(
@@ -164,11 +185,15 @@ async function cleanupTempFiles(dir) {
 }
 
 // Main conversion endpoint
-app.post('/convert', async (req, res) => {
+app.post('/convert', requireAuth, async (req, res) => {
   const { lectureId } = req.body;
   
   if (!lectureId) {
     return res.status(400).json({ error: 'lectureId is required' });
+  }
+
+  if (!validateLectureId(lectureId)) {
+    return res.status(400).json({ error: 'Invalid lectureId format' });
   }
   
   console.log(`Starting conversion for lecture ${lectureId}`);
@@ -279,7 +304,5 @@ app.get('/health', (req, res) => {
 ensureTempDir().then(() => {
   app.listen(PORT, () => {
     console.log(`Converter service running on port ${PORT}`);
-    console.log(`Supabase URL: ${process.env.SUPABASE_URL}`);
-    console.log(`Bucket: ${BUCKET_NAME}`);
   });
 });

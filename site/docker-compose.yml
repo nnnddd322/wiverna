@@ -6,15 +6,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        - VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
+        - VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
+        - VITE_CONVERTER_URL=http://converter:8787
     ports:
-      - "5173:5173"
-    environment:
-      - VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
-      - VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
-      - VITE_CONVERTER_URL=http://converter:8787
-    volumes:
-      - ./src:/app/src
-      - ./public:/app/public
+      - "3000:3000"
     depends_on:
       - converter
     networks:
